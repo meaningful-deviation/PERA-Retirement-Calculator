@@ -1,0 +1,83 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>New Mexico PERA Pension Calculator</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f5;color:#183238;font:16px system-ui,sans-serif}main{max-width:760px;margin:32px auto;padding:24px;background:white;border:1px solid #d4dfdf;border-radius:20px}h1{font-size:clamp(24px,5vw,34px);margin:0}h2{font-size:18px}p{line-height:1.55}fieldset{border:0;padding:0;margin:20px 0}legend,label{font-weight:650} .switch{display:flex;gap:12px;margin-top:8px}.switch label{flex:1;border:1px solid #b5c9c9;border-radius:10px;padding:12px;cursor:pointer}.switch label:has(input:checked){background:#e0f2ef;border-color:#087f75}select,input[type=number],input[type=date]{display:block;width:100%;padding:10px;font:inherit;border:1px solid #a9baba;border-radius:8px;margin:7px 0 12px;background:white;color:inherit}input[type=range]{width:100%;accent-color:#087f75}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.result{background:#edf7f5;border-radius:14px;padding:20px;margin:24px 0}.big{font-size:40px;font-weight:750;color:#086b61;display:block}.metric{font-size:22px;font-weight:700;display:block}small,.muted{color:#52686b}button{font:inherit;padding:10px 16px;border:1px solid #9eb5b5;background:white;border-radius:8px;cursor:pointer}a{color:#08756b}.bar{display:grid;grid-template-columns:64px 1fr 100px;align-items:center;gap:10px;margin:10px 0;font-size:14px}.track{background:#e4ebeb;border-radius:5px;height:14px}.fill{background:#087f75;height:100%;border-radius:5px} @media(max-width:500px){main{margin:0;border:0;border-radius:0;padding:18px}.grid{gap:8px}.big{font-size:34px}}.hidden{display:none}.note{padding:12px;background:#f4f7f7;border-radius:8px} </style><main><h1>New Mexico PERA pension calculator</h1><p class="muted">Estimate your gross lifetime pension under normal retirement, payment Option A. Independent planning tool — not affiliated with PERA.</p><fieldset><legend>Membership tier</legend><div class="switch"><label><input type="radio" name="tier" value="1"> Tier 1</label><label><input type="radio" name="tier" value="2" checked> Tier 2</label></div><p id="tierinfo" class="muted"></p></fieldset><label for="plan">Coverage plan</label><select id="plan"></select><label for="salary">Annualized final average salary ($)</label><input id="salary" type="number" min="0" max="10000000" step="any" value="83782.40"><input id="salaryRange" aria-label="Adjust annual salary" type="range" min="0" max="250000" step="100"><p class="muted" id="fas"></p><div class="grid"><div><label for="workStart">PERA-covered work start date</label><input id="workStart" type="date" value="2020-01-01"></div><div><label for="birthDate">Date of birth</label><input id="birthDate" type="date" value="1980-01-01"></div></div><label for="years">Planned credited service (years)</label><input id="years" type="number" min="0" max="60" step="any" value="5"><input id="yearRange" aria-label="Adjust planned credited service years" type="range" min="0" max="60" step="0.08333333333333333" value="5"><p class="muted">Assumes continuous PERA-covered work from the start date for the years entered. Check your actual credited service with PERA; leave, purchases, and enhancements can change it.</p><section class="result" aria-live="polite"><small id="resultLabel">Estimated gross monthly pension at eligibility</small><output class="big" id="monthly"></output><div class="grid"><div><small>Annual pension</small><output class="metric" id="annual"></output></div><div><small>Salary replacement</small><output class="metric" id="replacement"></output></div></div><p id="formula"></p><p id="eligibility"></p></section><h2>Benefit by years of credited service</h2><div id="chart"></div><button id="reset">Reset to example</button><h2>Assumptions and sources</h2><p>Single coverage plan; the years entered are treated as credited service. The projected work timeline assumes uninterrupted PERA-covered work; actual credited service, including any applicable enhancements, may differ. No survivor reductions, taxes, COLA, early retirement, mixed-plan service or reciprocity. Estimates are not a determination of eligibility. Legacy plans and Tier 1 service enhancements require individual confirmation. Salary and service examples are illustrative; no data is sent or stored.</p><p>Tier generally depends on membership status as of June 30, 2013, including refund and reentry history. The educational retirement system (ERB) is separate. Judges, magistrates, legislators and volunteer firefighters are not supported.</p><p>Sources: <a href="https://www.nmpera.org/assets/uploads/forms-kits-handbooks/RetirementKit_December2025.pdf">PERA December 2025 retirement kit</a> · <a href="https://www.nmpera.org/assets/uploads/downloads/NewMexicoPERA23.pdf">Actuarial plan provisions</a> · <a href="https://www.nmpera.org/members/retirement/retirement-eligibility-tier-1/">Tier 1 eligibility</a> · <a href="https://www.nmpera.org/members/retirement/retirement-eligibility-tier-2/">Tier 2 eligibility</a> · <a href="https://www.nmpera.org/members/members-faqs/">PERA member FAQ</a>. Rule snapshot: November 2026.</p></main><script>
+const plans=[['state3','State General Plan 3',3,2.5,100,'general'],['state2','State General Plan 2 (legacy)',2.5,null,75,'legacy'],['public','State Public Safety Plan 1',3,3,100,'safety'],['peace','State Peace Officer',3,3,100,'safety'],['juvenile1','Juvenile Corrections Plan 1 (legacy)',2.5,null,100,'legacy'],['juvenile2','Juvenile Corrections Plan 2',3,3,100,'juvenile'],...[[2,2],[2.5,2],[3,2.5],[3,2.5]].map((f,i)=>['mun'+i,'Municipal General Plan '+(i+1),...f,100,'general']),...['Police','Fire'].flatMap(k=>[[2,2],[2.5,2],[2.5,2],[3,2.5],[3.5,3]].map((f,i)=>[k+i,'Municipal '+k+' Plan '+(i+1),...f,100,i>=2?'safety20':'safety'])),['detention','Municipal Detention Officer Plan 1',3,3,100,'safety']];
+const $=id=>document.getElementById(id), tier=()=>Number(document.querySelector('input[name=tier]:checked').value), money=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD'});function populate(){let old=$('plan').value;$('plan').replaceChildren(...plans.filter(p=>p[tier()+1]!=null).map(p=>new Option(p[1],p[0])));if([...$('plan').options].some(o=>o.value===old))$('plan').value=old;render()}
+const date=id=>$(id).value?new Date($(id).value+'T00:00:00Z'):null;
+const dateLabel=d=>new Intl.DateTimeFormat('en-US',{timeZone:'UTC',year:'numeric',month:'short',day:'numeric'}).format(d);
+function elapsed(start,end){
+  let full=end.getUTCFullYear()-start.getUTCFullYear();
+  let anniversary=new Date(start);
+  anniversary.setUTCFullYear(start.getUTCFullYear()+full);
+  if(anniversary>end){full--;anniversary=new Date(start);anniversary.setUTCFullYear(start.getUTCFullYear()+full);}
+  const next=new Date(start);next.setUTCFullYear(start.getUTCFullYear()+full+1);
+  return full+(end-anniversary)/(next-anniversary);
+}
+function afterYears(start,years){
+  const full=Math.floor(years),anniversary=new Date(start);
+  anniversary.setUTCFullYear(start.getUTCFullYear()+full);
+  const next=new Date(start);next.setUTCFullYear(start.getUTCFullYear()+full+1);
+  return new Date(anniversary.getTime()+(years-full)*(next-anniversary));
+}
+function qualifies(t,p,y,age){
+  if(y<5)return false;
+  if(t===2)return p[5]==='general'?(age>=65||age+y>=85):(age>=60||y>=25);
+  if(y>=(p[5]==='safety20'?20:25))return true;
+  if(p[5]==='safety20')return age>=61&&y>=17||age>=62&&y>=14||age>=63&&y>=11||age>=64&&y>=8||age>=65;
+  return age>=60&&y>=20||age>=61&&y>=17||age>=62&&y>=14||age>=63&&y>=11||age>=64&&y>=8||age>=65;
+}
+function minimumAge(t,p,y){
+  if(t===2)return p[5]==='general'?Math.min(65,85-y):(y>=25?0:60);
+  if(y>=(p[5]==='safety20'?20:25))return 0;
+  if(y>=20&&p[5]!=='safety20')return 60;
+  if(y>=17)return 61;if(y>=14)return 62;if(y>=11)return 63;if(y>=8)return 64;
+  return 65;
+}
+function clearResult(message){
+  for(const id of ['monthly','annual','replacement'])$(id).textContent='—';
+  $('formula').textContent=message;$('eligibility').textContent='';$('chart').replaceChildren();
+}
+function render(){
+  const t=tier(),p=plans.find(p=>p[0]===$('plan').value),s=Number($('salary').value),y=Number($('years').value);
+  const start=date('workStart'),birth=date('birthDate');
+  $('tierinfo').textContent=t===1?'Generally membership on or before June 30, 2013.':'Generally new membership on or after July 1, 2013.';
+  $('fas').textContent='Use the annualized average of your highest '+(t===1?36:60)+' consecutive months of credited salary.';
+  $('salaryRange').value=s;$('yearRange').value=y;
+  let error='';
+  if($('salary').value===''||!$('salary').checkValidity())error='Enter a valid salary.';
+  else if($('years').value===''||!$('years').checkValidity())error='Enter valid planned credited service years.';
+  else if(!start||!birth)error='Enter your work start date and date of birth.';
+  else if(start<=birth)error='Work start date must be after date of birth.';
+  else if(birth>new Date())error='Date of birth cannot be in the future.';
+  if(error){clearResult(error);return;}
+  const end=afterYears(start,y),age=elapsed(birth,end),f=p[t+1],cap=p[4];
+  const rate=y>=5?Math.min(y*f,cap):0,annual=s*rate/100;
+  $('monthly').textContent=money(annual/12);$('annual').textContent=money(annual);
+  $('replacement').textContent=rate.toFixed(2)+'%';
+  $('formula').textContent=y<5?'No pension benefit before five years of credited service.':money(s)+' × '+y.toFixed(2)+' years × '+f+'% (maximum '+cap+'% of salary).';
+  let msg='After '+y.toFixed(2)+' years of service: '+dateLabel(end)+' (age '+age.toFixed(1)+'). ';
+  if(y<5)msg+='Not vested: five years of credited service are required for a pension.';
+  else if(t===1&&['legacy','juvenile'].includes(p[5]))msg+='Confirm eligibility for this legacy plan directly with PERA.';
+  else if(qualifies(t,p,y,age))msg+='Meets the standard age and service rule when planned service ends.';
+  else msg+='With this service held constant, estimated earliest normal pension age: '+minimumAge(t,p,y).toFixed(1)+'.';
+  if(t===1&&['public','detention'].includes(p[0]))msg+=' Special service-credit enhancement may apply; use official credited service.';
+  $('eligibility').textContent=msg;
+  const points=[0,1,2,3,4,5,10,15,20,25,30,35,40];
+  const amounts=points.map(n=>n<5?0:s*Math.min(n*f,cap)/1200),max=Math.max(1,...amounts);
+  $('chart').replaceChildren(...points.map((n,i)=>{
+    const row=document.createElement('div'),label=document.createElement('span'),track=document.createElement('div'),fill=document.createElement('div'),value=document.createElement('span');
+    row.className='bar';label.textContent=n+' years';track.className='track';fill.className='fill';fill.style.width=100*amounts[i]/max+'%';
+    value.textContent=money(amounts[i]);track.append(fill);row.append(label,track,value);return row;
+  }));
+}
+document.querySelectorAll('[name=tier]').forEach(e=>e.addEventListener('change',populate));
+['plan','salary','years','workStart','birthDate'].forEach(id=>$(id).addEventListener('input',render));
+$('salaryRange').addEventListener('input',()=>{$('salary').value=$('salaryRange').value;render()});
+$('yearRange').addEventListener('input',()=>{$('years').value=(Math.round(Number($('yearRange').value)*12)/12).toFixed(4);render()});
+$('reset').onclick=()=>{
+  document.querySelector('[name=tier][value="2"]').checked=true;
+  $('salary').value='83782.40';$('years').value='5';
+  $('workStart').value='2020-01-01';$('birthDate').value='1980-01-01';
+  populate();$('plan').value='state3';render();
+};
+populate();
+</script>
